@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Hassan Weather Update - Daily accurate weather updates for Pakistan in English and Urdu.">
+    <meta name="author" content="Hassan Sandhu">
+    <meta name="robots" content="index, follow">
+    <meta property="og:title" content="Hassan Weather Update - Pakistan Weather in English & Urdu">
+    <meta property="og:description" content="Get accurate daily weather updates for all major cities of Pakistan in English and Urdu.">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌤️</text></svg>">
+    <title>Hassan Weather Update - Pakistan Weather</title>
+
+    <style>
+        :root {
+            --bg: #f0f4f8; --card-bg: rgba(255,255,255,0.8); --text: #1a1a2e;
+            --text2: #4a4a6a; --accent: #4f6ef7; --accent2: #f6a800;
+            --radius: 20px; --glass: rgba(255,255,255,0.2);
+            --glass-border: rgba(255,255,255,0.3); --shadow: 0 8px 32px rgba(0,0,0,0.08);
+        }
+        [data-theme="dark"] {
+            --bg: #0f0f1a; --card-bg: rgba(30,30,60,0.8); --text: #e8e8f0;
+            --text2: #b0b0cc; --glass: rgba(20,20,40,0.5);
+            --glass-border: rgba(255,255,255,0.1); --shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg); color: var(--text); min-height:100vh;
+            transition: all 0.3s; line-height:1.6;
+        }
+        .bg-orbs { position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:0; overflow:hidden; }
+        .bg-orbs span { position:absolute; border-radius:50%; filter:blur(80px); opacity:0.12; }
+        .bg-orbs span:nth-child(1){ width:350px; height:350px; background:#4f6ef7; top:-80px; left:-80px; }
+        .bg-orbs span:nth-child(2){ width:300px; height:300px; background:#f6a800; top:50%; right:-100px; }
+        .bg-orbs span:nth-child(3){ width:280px; height:280px; background:#25D366; bottom:-80px; left:40%; }
+        .container { max-width:900px; margin:0 auto; padding:0 18px; position:relative; z-index:1; }
+
+        /* Navbar */
+        .navbar {
+            position:sticky; top:12px; z-index:100; display:flex; align-items:center;
+            justify-content:space-between; flex-wrap:wrap; gap:10px;
+            background:var(--glass); backdrop-filter:blur(20px);
+            border:1px solid var(--glass-border); border-radius:40px;
+            padding:10px 20px; margin:12px auto; max-width:900px; box-shadow:var(--shadow);
+        }
+        .nav-brand { font-weight:700; font-size:1.15rem; color:var(--accent); text-decoration:none; display:flex; align-items:center; gap:8px; }
+        .nav-links { display:flex; gap:4px; list-style:none; flex-wrap:wrap; }
+        .nav-links a { text-decoration:none; color:var(--text2); padding:7px 13px; border-radius:20px; font-size:0.88rem; font-weight:500; transition:0.3s; }
+        .nav-links a:hover, .nav-links a.active { background:var(--accent); color:#fff; }
+        .theme-btn { background:var(--card-bg); border:1px solid var(--glass-border); border-radius:50%; width:38px; height:38px; cursor:pointer; font-size:1.1rem; display:flex; align-items:center; justify-content:center; }
+        .menu-btn { display:none; background:var(--accent); color:#fff; border:none; border-radius:25px; padding:8px 15px; cursor:pointer; font-weight:600; }
+
+        /* Alert Banner */
+        .alert-banner {
+            background: linear-gradient(135deg, #ff6b6b, #ff8e53); color:#fff;
+            text-align:center; padding:14px 20px; border-radius:16px;
+            margin:18px 0; font-weight:600; font-size:1rem;
+            box-shadow:0 6px 20px rgba(255,107,107,0.3);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse { 0%,100%{box-shadow:0 6px 20px rgba(255,107,107,0.3);} 50%{box-shadow:0 6px 30px rgba(255,107,107,0.6);} }
+        .alert-banner.dry { background: linear-gradient(135deg, #f6a800, #ff7b00); }
+        .alert-banner.rain { background: linear-gradient(135deg, #3a7bd5, #5c9ce6); }
+        .alert-banner.normal { background: linear-gradient(135deg, #4f6ef7, #7b93fa); }
+
+        /* City Selector */
+        .city-selector {
+            background:var(--glass); backdrop-filter:blur(20px);
+            border:1px solid var(--glass-border); border-radius:var(--radius);
+            padding:20px; margin:16px 0; box-shadow:var(--shadow);
+        }
+        .city-selector h3 { font-size:1rem; color:var(--accent); margin-bottom:12px; text-align:center; }
+        .province-tabs { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:14px; }
+        .province-tab {
+            padding:8px 18px; border-radius:20px; border:2px solid var(--accent);
+            background:transparent; color:var(--accent); cursor:pointer;
+            font-weight:600; font-size:0.85rem; transition:0.3s;
+        }
+        .province-tab.active { background:var(--accent); color:#fff; }
+        .city-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(120px,1fr)); gap:8px; }
+        .city-btn {
+            padding:10px 8px; border-radius:14px; border:1px solid var(--glass-border);
+            background:var(--card-bg); color:var(--text); cursor:pointer;
+            font-size:0.82rem; font-weight:500; transition:0.3s; text-align:center;
+        }
+        .city-btn:hover { background:var(--accent); color:#fff; border-color:var(--accent); }
+        .city-btn.selected { background:var(--accent2); color:#fff; border-color:var(--accent2); font-weight:700; }
+
+        /* Weather Card */
+        .weather-card {
+            background:var(--glass); backdrop-filter:blur(20px);
+            border:1px solid var(--glass-border); border-radius:var(--radius);
+            padding:28px 22px; text-align:center; box-shadow:var(--shadow); margin:16px 0;
+        }
+        .weather-date { font-size:0.85rem; color:var(--text2); letter-spacing:2px; text-transform:uppercase; margin-bottom:6px; }
+        .weather-city { font-size:1.8rem; font-weight:700; color:var(--accent); margin-bottom:8px; }
+        .selected-province { font-size:0.8rem; color:var(--accent2); font-weight:600; margin-bottom:14px; }
+        .divider { width:50px; height:3px; background:var(--accent); border-radius:3px; margin:14px auto; border:none; }
+        .weather-box { padding:16px 18px; border-radius:14px; margin:10px 0; line-height:1.8; font-size:0.95rem; }
+        .weather-en { background:var(--card-bg); border-left:4px solid var(--accent); text-align:left; }
+        .weather-ur { background:var(--card-bg); border-right:4px solid var(--accent); direction:rtl; font-size:1.1rem; line-height:2.1; }
+        .lang-tag { display:inline-block; font-size:0.7rem; font-weight:700; letter-spacing:1px; background:var(--accent); color:#fff; padding:4px 12px; border-radius:15px; margin-bottom:10px; }
+
+        /* Quick Cards */
+        .quick-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(120px,1fr)); gap:10px; margin:20px 0; }
+        .quick-card {
+            background:var(--card-bg); backdrop-filter:blur(20px);
+            border:1px solid var(--glass-border); border-radius:16px;
+            padding:16px 10px; text-align:center; box-shadow:var(--shadow); transition:0.3s;
+        }
+        .quick-card:hover { transform:translateY(-3px); }
+        .quick-card .icon { font-size:1.6rem; display:block; margin-bottom:4px; }
+        .quick-card .val { font-size:1.1rem; font-weight:700; color:var(--accent); }
+        .quick-card .lbl { font-size:0.72rem; color:var(--text2); margin-top:2px; }
+
+        /* Buttons */
+        .btn {
+            display:inline-flex; align-items:center; gap:7px; padding:12px 24px;
+            border-radius:30px; font-weight:600; font-size:0.9rem; cursor:pointer;
+            border:none; text-decoration:none; transition:0.3s;
+        }
+        .btn-accent { background:var(--accent); color:#fff; }
+        .btn-wa { background:#25D366; color:#fff; }
+        .btn:hover { transform:translateY(-2px); }
+
+        /* Sections */
+        .section { margin:30px 0; display:none; }
+        .section.active { display:block; }
+        .section h2 { font-size:1.5rem; font-weight:700; margin-bottom:16px; color:var(--accent); }
+        .content-card {
+            background:var(--card-bg); backdrop-filter:blur(20px);
+            border:1px solid var(--glass-border); border-radius:18px;
+            padding:25px; box-shadow:var(--shadow); line-height:1.8;
+        }
+
+        /* Admin */
+        .admin-btn { position:fixed; bottom:20px; right:20px; z-index:200; width:48px; height:48px; border-radius:50%; background:#1a1a2e; color:#fff; border:none; font-size:1.3rem; cursor:pointer; box-shadow:0 6px 20px rgba(0,0,0,0.3); }
+        .admin-overlay { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:300; display:none; align-items:center; justify-content:center; }
+        .admin-overlay.show { display:flex; }
+        .admin-panel { background:var(--card-bg); border-radius:24px; padding:25px; max-width:550px; width:90%; max-height:85vh; overflow-y:auto; position:relative; }
+        .admin-panel h3 { color:var(--accent); margin-bottom:14px; }
+        .admin-panel label { display:block; font-weight:600; margin:10px 0 4px; font-size:0.85rem; }
+        .admin-panel input, .admin-panel textarea, .admin-panel select { width:100%; padding:10px 14px; border-radius:12px; border:1px solid var(--glass-border); background:var(--bg); color:var(--text); font-size:0.9rem; }
+        .admin-panel textarea { min-height:80px; resize:vertical; }
+        .admin-close { position:absolute; top:12px; right:16px; background:none; border:none; font-size:1.5rem; cursor:pointer; color:var(--text2); }
+        
+        .toast { position:fixed; bottom:30px; left:50%; transform:translateX(-50%); background:#1a1a2e; color:#fff; padding:12px 24px; border-radius:30px; font-weight:600; z-index:500; animation:fadeInOut 3s ease forwards; }
+        @keyframes fadeInOut { 0%{opacity:0;transform:translate(-50%,20px);} 15%{opacity:1;transform:translate(-50%,0);} 85%{opacity:1;} 100%{opacity:0;} }
+
+        /* Share */
+        .share-row { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:12px 0; }
+        .share-btn { width:38px; height:38px; border-radius:50%; border:none; cursor:pointer; font-size:1rem; color:#fff; transition:0.3s; }
+        .share-btn:hover { transform:scale(1.15); }
+        .s-fb{background:#1877F2;} .s-tw{background:#1DA1F2;} .s-wa{background:#25D366;} .s-cp{background:#636e72;}
+
+        /* Footer */
+        footer { text-align:center; padding:25px 18px; margin-top:40px; border-top:1px solid var(--glass-border); }
+        footer a { color:var(--text2); text-decoration:none; margin:0 10px; font-size:0.85rem; }
+        footer a:hover { color:var(--accent); }
+        footer .copy { color:var(--text2); font-size:0.82rem; margin-top:10px; }
+
+        @media(max-width:700px){
+            .nav-links{display:none;}
+            .nav-links.open{display:flex;flex-direction:column;width:100%;}
+            .menu-btn{display:block;}
+            .weather-city{font-size:1.3rem;}
+            .weather-card{padding:18px 12px;}
+            .quick-grid{grid-template-columns:1fr 1fr;}
+            .city-grid{grid-template-columns:repeat(3,1fr);}
+        }
+    </style>
+</head>
+<body>
+<div class="bg-orbs"><span></span><span></span><span></span></div>
+
+<nav class="navbar">
+    <a href="#" class="nav-brand">🌤️ Hassan Weather</a>
+    <button class="menu-btn" onclick="toggleMenu()">☰ Menu</button>
+    <ul class="nav-links" id="navLinks">
+        <li><a href="#home" class="active" onclick="showPage('home')">Home</a></li>
+        <li><a href="#about" onclick="showPage('about')">About</a></li>
+        <li><a href="#contact" onclick="showPage('contact')">Contact</a></li>
+        <li><a href="#faq" onclick="showPage('faq')">FAQ</a></li>
+    </ul>
+    <button class="theme-btn" onclick="toggleTheme()" id="themeBtn">🌙</button>
+</nav>
+
+<main class="container">
+
+<!-- HOME -->
+<section class="section active" id="home-page">
+
+    <!-- ALERT BANNER -->
+    <div class="alert-banner" id="alertBanner">
+        ⚠️ <span id="alertText">Weather alert loading...</span>
+    </div>
+
+    <!-- CITY SELECTOR -->
+    <div class="city-selector">
+        <h3>📍 Select Your City</h3>
+        <div class="province-tabs" id="provinceTabs">
+            <button class="province-tab active" onclick="showProvince('punjab',this)">Punjab</button>
+            <button class="province-tab" onclick="showProvince('sindh',this)">Sindh</button>
+            <button class="province-tab" onclick="showProvince('kpk',this)">KPK</button>
+            <button class="province-tab" onclick="showProvince('balochistan',this)">Balochistan</button>
+        </div>
+        <div class="city-grid" id="cityGrid"></div>
+        <p style="text-align:center;margin-top:10px;font-size:0.8rem;color:var(--text2);">
+            Selected: <strong id="selectedCityLabel">Lahore</strong>
+        </p>
+    </div>
+
+    <!-- WEATHER CARD -->
+    <div class="weather-card">
+        <p class="weather-date" id="dispDate"></p>
+        <h1 class="weather-city">📍 <span id="dispCity"></span></h1>
+        <p class="selected-province" id="dispProvince"></p>
+        <hr class="divider">
+        <div class="weather-box weather-en">
+            <span class="lang-tag">🇬🇧 English</span>
+            <p id="dispEn"></p>
+        </div>
+        <div class="weather-box weather-ur">
+            <span class="lang-tag">🇵🇰 اردو</span>
+            <p id="dispUr"></p>
+        </div>
+        <div class="share-row">
+            <button class="share-btn s-fb" onclick="shareFB()">📘</button>
+            <button class="share-btn s-tw" onclick="shareTW()">🐦</button>
+            <button class="share-btn s-wa" onclick="shareWA()">💬</button>
+            <button class="share-btn s-cp" onclick="copyText()">📋</button>
+        </div>
+    </div>
+
+    <!-- QUICK INFO -->
+    <div class="quick-grid">
+        <div class="quick-card"><span class="icon">💧</span><div class="val" id="qHumidity">--</div><div class="lbl">Humidity</div></div>
+        <div class="quick-card"><span class="icon">💨</span><div class="val" id="qWind">--</div><div class="lbl">Wind</div></div>
+        <div class="quick-card"><span class="icon">🌡️</span><div class="val" id="qTemp">--</div><div class="lbl">Temperature</div></div>
+        <div class="quick-card"><span class="icon">🌧️</span><div class="val" id="qRain">--</div><div class="lbl">Rain</div></div>
+        <div class="quick-card"><span class="icon">😷</span><div class="val" id="qAQI">--</div><div class="lbl">Air Quality</div></div>
+        <div class="quick-card"><span class="icon">☀️</span><div class="val" id="qSun">--</div><div class="lbl">Sunrise</div></div>
+    </div>
+
+    <div style="text-align:center;margin:20px 0;">
+        <a href="https://whatsapp.com/channel/0029Va7jDEvDTkK3y79L3J3V" target="_blank" class="btn btn-wa">💬 Join WhatsApp — 17,000+ Members</a>
+    </div>
+</section>
+
+<!-- ABOUT -->
+<section class="section" id="about-page">
+    <h2>About Us</h2>
+    <div class="content-card">
+        <p><strong>Hassan Weather Update</strong> by <strong>Hassan Sandhu</strong>. Daily accurate weather in English & Urdu for all major cities of Pakistan. 17,000+ WhatsApp members.</p>
+    </div>
+</section>
+
+<!-- CONTACT -->
+<section class="section" id="contact-page">
+    <h2>Contact</h2>
+    <div class="content-card">
+        <p>📧 <strong>Email:</strong> fadiawan757@gmail.com</p>
+        <p>💬 <strong>WhatsApp:</strong> +92 326 5656950</p>
+        <p>👨‍💻 <strong>Developer:</strong> Hassan Sandhu</p>
+        <a href="mailto:fadiawan757@gmail.com" class="btn btn-accent" style="margin-top:12px;">📧 Email Us</a>
+        <a href="https://wa.me/923265656950" class="btn btn-wa" style="margin-top:12px;">💬 WhatsApp</a>
+    </div>
+</section>
+
+<!-- FAQ -->
+<section class="section" id="faq-page">
+    <h2>FAQ</h2>
+    <div class="content-card">
+        <p><strong>Updates?</strong> Daily morning.</p>
+        <p><strong>Free?</strong> Yes, completely free.</p>
+        <p><strong>Who?</strong> Hassan Sandhu.</p>
+    </div>
+</section>
+
+</main>
+
+<footer>
+    <p>🌤️ <strong>Hassan Weather Update</strong></p>
+    <div>
+        <a href="#home" onclick="showPage('home')">Home</a>
+        <a href="#about" onclick="showPage('about')">About</a>
+        <a href="#contact" onclick="showPage('contact')">Contact</a>
+        <a href="#faq" onclick="showPage('faq')">FAQ</a>
+    </div>
+    <p class="copy">© 2026 Hassan Weather Update. Developed by <strong>Hassan Sandhu</strong></p>
+    <a href="https://whatsapp.com/channel/0029Va7jDEvDTkK3y79L3J3V" target="_blank" class="btn btn-wa" style="margin-top:10px;font-size:0.85rem;">📢 Join WhatsApp Channel</a>
+</footer>
+
+<!-- ADMIN PANEL -->
+<button class="admin-btn" onclick="askPassword()" title="Admin">🔒</button>
+
+<!-- PASSWORD OVERLAY -->
+<div class="admin-overlay" id="passwordOverlay">
+    <div class="admin-panel" style="text-align:center;">
+        <h3>🔐 Admin Login</h3>
+        <p style="color:var(--text2);margin-bottom:16px;">Enter password to access admin panel</p>
+        <input type="password" id="adminPassword" placeholder="Enter password..." style="text-align:center;font-size:1.1rem;letter-spacing:4px;">
+        <button class="btn btn-accent" style="width:100%;margin-top:12px;" onclick="checkPassword()">🔓 Unlock</button>
+        <button class="btn" style="width:100%;margin-top:8px;background:#e74c3c;color:#fff;" onclick="closePassword()">✕ Cancel</button>
+        <p style="font-size:0.7rem;color:var(--text2);margin-top:10px;">Admin access — Hassan Sandhu</p>
+    </div>
+</div>
+
+<!-- ADMIN PANEL OVERLAY -->
+<div class="admin-overlay" id="adminOverlay">
+    <div class="admin-panel">
+        <button class="admin-close" onclick="closeAdmin()">&times;</button>
+        <h3>🔒 Admin Panel — Update Weather</h3>
+        
+        <label>⚠️ General Alert (All Pakistan)</label>
+        <input type="text" id="admAlert" placeholder="e.g., Today most of Pakistan will experience heavy rainfall...">
+        
+        <label>🎨 Alert Type</label>
+        <select id="admAlertType">
+            <option value="normal">Normal (Blue)</option>
+            <option value="rain">Rain Alert (Blue)</option>
+            <option value="dry">Heat/Dry Alert (Orange)</option>
+        </select>
+        
+        <label>📅 Date</label>
+        <input type="text" id="admDate" placeholder="Tuesday, 14 July 2026">
+        
+        <label>📍 Select City to Edit</label>
+        <select id="admCitySelect" onchange="loadCityData()">
+            <option value="">-- Choose City --</option>
+        </select>
+        
+        <label>🌐 City Display Name</label>
+        <input type="text" id="admCityName" placeholder="Lahore">
+        
+        <label>🏛 Province</label>
+        <select id="admProvince">
+            <option value="Punjab">Punjab</option>
+            <option value="Sindh">Sindh</option>
+            <option value="KPK">KPK</option>
+            <option value="Balochistan">Balochistan</option>
+        </select>
+
+        <label>💧 Humidity</label>
+        <input type="text" id="admHumidity" placeholder="65%">
+        
+        <label>💨 Wind</label>
+        <input type="text" id="admWind" placeholder="12 km/h">
+        
+        <label>🌡️ Temperature</label>
+        <input type="text" id="admTemp" placeholder="34°C">
+        
+        <label>🌧️ Rain</label>
+        <input type="text" id="admRain" placeholder="40%">
+        
+        <label>😷 AQI</label>
+        <input type="text" id="admAQI" placeholder="85">
+        
+        <label>☀️ Sunrise/Sunset</label>
+        <input type="text" id="admSun" placeholder="5:12 AM / 7:08 PM">
+
+        <label>🇬🇧 English Weather</label>
+        <textarea id="admEn" placeholder="Paste English weather here..."></textarea>
+        
+        <label>🇵🇰 Urdu Weather</label>
+        <textarea id="admUr" placeholder="یہاں اردو پیسٹ کریں..."></textarea>
+        
+        <button class="btn btn-accent" style="width:100%;margin-top:12px;" onclick="saveCityData()">💾 Save This City</button>
+        <button class="btn btn-wa" style="width:100%;margin-top:8px;" onclick="saveAllData()">📦 Save ALL & Close</button>
+        <p style="text-align:center;font-size:0.75rem;color:var(--text2);margin-top:8px;">Admin — Hassan Sandhu</p>
+    </div>
+</div>
+
+<div id="toastBox"></div>
+
+<script>
+// ========== PASSWORD PROTECTION ==========
+// CHANGE THIS PASSWORD TO YOUR OWN:
+var ADMIN_PASSWORD = "hassan123";
+
+function askPassword(){
+    document.getElementById('adminPassword').value = '';
+    document.getElementById('passwordOverlay').classList.add('show');
+    setTimeout(function(){
+        document.getElementById('adminPassword').focus();
+    }, 300);
+}
+
+function checkPassword(){
+    var pass = document.getElementById('adminPassword').value;
+    if(pass === ADMIN_PASSWORD){
+        document.getElementById('passwordOverlay').classList.remove('show');
+        openAdmin();
+    } else {
+        toast('❌ Wrong password! Try again.');
+        document.getElementById('adminPassword').value = '';
+        document.getElementById('adminPassword').focus();
+    }
+}
+
+function closePassword(){
+    document.getElementById('passwordOverlay').classList.remove('show');
+}
+
+// Allow Enter key to submit password
+document.getElementById('adminPassword').addEventListener('keydown', function(e){
+    if(e.key === 'Enter') checkPassword();
+});
+
+// Close password overlay on outside click
+document.getElementById('passwordOverlay').addEventListener('click', function(e){
+    if(e.target === this) closePassword();
+});
+
+// ========== CITY DATABASE ==========
+var cityDB = {
+    alert: "Weather update for all Pakistan. Stay tuned for city-wise details.",
+    alertType: "normal",
+    date: "Tuesday, 14 July 2026",
+    cities: {
+        "lahore": {
+            name:"Lahore", province:"Punjab",
+            humidity:"65%", wind:"12 km/h", temp:"34°C", rain:"40%", aqi:"85", sun:"5:12 AM / 7:08 PM",
+            en:"Today's weather: Partly cloudy with chances of rain in the evening. Temperature 34°C, feels like 37°C. Humidity 65%. Wind speed 12 km/h from the southwest. Rain probability 40%. AQI moderate at 85. Sunrise 5:12 AM, Sunset 7:08 PM.",
+            ur:"آج کا موسم: شام کے وقت بارش کے امکان کے ساتھ جزوی طور پر ابر آلود۔ درجہ حرارت 34°C، محسوس 37°C۔ نمی 65%۔ ہوا کی رفتار 12 کلومیٹر فی گھنٹہ۔ بارش کا امکان 40%۔"
+        },
+        "karachi": {
+            name:"Karachi", province:"Sindh",
+            humidity:"70%", wind:"18 km/h", temp:"32°C", rain:"10%", aqi:"95", sun:"5:45 AM / 7:22 PM",
+            en:"Karachi: Hot and humid. Temperature 32°C, feels like 38°C. Humidity 70%. Sea breeze at 18 km/h. Mostly clear skies. Rain probability 10%. AQI 95 moderate.",
+            ur:"کراچی: گرم اور مرطوب۔ درجہ حرارت 32°C، محسوس 38°C۔ نمی 70%۔ سمندری ہوا 18 کلومیٹر فی گھنٹہ۔ زیادہ تر صاف آسمان۔ بارش کا امکان 10%۔"
+        },
+        "islamabad": {
+            name:"Islamabad", province:"Punjab",
+            humidity:"55%", wind:"10 km/h", temp:"30°C", rain:"50%", aqi:"65", sun:"5:08 AM / 7:15 PM",
+            en:"Islamabad: Pleasant with chances of thunderstorm. Temperature 30°C. Humidity 55%. Wind 10 km/h. Rain probability 50%. AQI 65 good.",
+            ur:"اسلام آباد: گرج چمک کے ساتھ بارش کا امکان۔ درجہ حرارت 30°C۔ نمی 55%۔ ہوا 10 کلومیٹر فی گھنٹہ۔ بارش کا امکان 50%۔"
+        },
+        "rawalpindi": {
+            name:"Rawalpindi", province:"Punjab",
+            humidity:"58%", wind:"11 km/h", temp:"31°C", rain:"45%", aqi:"70", sun:"5:09 AM / 7:14 PM",
+            en:"Rawalpindi: Warm with scattered clouds. Temperature 31°C. Humidity 58%. Wind 11 km/h. Rain probability 45%. AQI 70 moderate.",
+            ur:"راولپنڈی: بکھرے بادلوں کے ساتھ گرم۔ درجہ حرارت 31°C۔ نمی 58%۔ ہوا 11 کلومیٹر فی گھنٹہ۔ بارش کا امکان 45%۔"
+        },
+        "faisalabad": {
+            name:"Faisalabad", province:"Punjab",
+            humidity:"50%", wind:"8 km/h", temp:"36°C", rain:"15%", aqi:"110", sun:"5:20 AM / 7:05 PM",
+            en:"Faisalabad: Hot and dry. Temperature 36°C, feels like 40°C. Humidity 50%. Wind 8 km/h. Rain probability 15%. AQI 110 unhealthy for sensitive groups.",
+            ur:"فیصل آباد: گرم اور خشک۔ درجہ حرارت 36°C، محسوس 40°C۔ نمی 50%۔ ہوا 8 کلومیٹر فی گھنٹہ۔ بارش کا امکان 15%۔"
+        },
+        "multan": {
+            name:"Multan", province:"Punjab",
+            humidity:"45%", wind:"6 km/h", temp:"38°C", rain:"5%", aqi:"120", sun:"5:25 AM / 7:10 PM",
+            en:"Multan: Very hot and dry. Temperature 38°C, feels like 42°C. Humidity 45%. Wind 6 km/h. Rain probability 5%. AQI 120 unhealthy. Stay hydrated!",
+            ur:"ملتان: بہت گرم اور خشک۔ درجہ حرارت 38°C، محسوس 42°C۔ نمی 45%۔ ہوا 6 کلومیٹر فی گھنٹہ۔ بارش کا امکان 5%۔ پانی زیادہ پئیں!"
+        },
+        "peshawar": {
+            name:"Peshawar", province:"KPK",
+            humidity:"48%", wind:"9 km/h", temp:"33°C", rain:"30%", aqi:"90", sun:"5:15 AM / 7:20 PM",
+            en:"Peshawar: Warm with partly cloudy skies. Temperature 33°C. Humidity 48%. Wind 9 km/h. Rain probability 30%. AQI 90 moderate.",
+            ur:"پشاور: جزوی ابر آلود کے ساتھ گرم۔ درجہ حرارت 33°C۔ نمی 48%۔ ہوا 9 کلومیٹر فی گھنٹہ۔ بارش کا امکان 30%۔"
+        },
+        "quetta": {
+            name:"Quetta", province:"Balochistan",
+            humidity:"30%", wind:"15 km/h", temp:"26°C", rain:"5%", aqi:"50", sun:"5:40 AM / 7:30 PM",
+            en:"Quetta: Pleasant and dry. Temperature 26°C. Humidity 30%. Wind 15 km/h. Clear skies. Rain probability 5%. AQI 50 good.",
+            ur:"کوئٹہ: خوشگوار اور خشک۔ درجہ حرارت 26°C۔ نمی 30%۔ ہوا 15 کلومیٹر فی گھنٹہ۔ صاف آسمان۔ بارش کا امکان 5%۔"
+        },
+        "sialkot": {
+            name:"Sialkot", province:"Punjab",
+            humidity:"60%", wind:"10 km/h", temp:"32°C", rain:"35%", aqi:"80", sun:"5:10 AM / 7:08 PM",
+            en:"Sialkot: Warm with chances of evening showers. Temperature 32°C. Humidity 60%. Wind 10 km/h. Rain probability 35%. AQI 80 moderate.",
+            ur:"سیالکوٹ: شام کی بارش کے امکان کے ساتھ گرم۔ درجہ حرارت 32°C۔ نمی 60%۔ ہوا 10 کلومیٹر فی گھنٹہ۔ بارش کا امکان 35%۔"
+        },
+        "hyderabad": {
+            name:"Hyderabad", province:"Sindh",
+            humidity:"55%", wind:"14 km/h", temp:"35°C", rain:"8%", aqi:"100", sun:"5:42 AM / 7:18 PM",
+            en:"Hyderabad: Hot with moderate humidity. Temperature 35°C. Humidity 55%. Wind 14 km/h. Mostly sunny. Rain probability 8%. AQI 100 moderate.",
+            ur:"حیدرآباد: معتدل نمی کے ساتھ گرم۔ درجہ حرارت 35°C۔ نمی 55%۔ ہوا 14 کلومیٹر فی گھنٹہ۔ زیادہ تر دھوپ۔ بارش کا امکان 8%۔"
+        }
+    }
+};
+
+var currentCity = "lahore";
+var currentProvince = "punjab";
+
+// ========== PROVINCE CITY LISTS ==========
+var provinceCities = {
+    punjab: ["lahore","islamabad","rawalpindi","faisalabad","multan","sialkot","gujranwala","bahawalpur","sargodha","jhelum"],
+    sindh: ["karachi","hyderabad","sukkur","larkana","mirpurkhas","nawabshah","jacobabad","dadu","thatta","umerkot"],
+    kpk: ["peshawar","mardan","mingora","abbottabad","kohat","bannu","dikhan","charsadda","nowshera","swabi"],
+    balochistan: ["quetta","gwadar","turbat","khuzdar","chaman","sibi","loralai","mastung","panjgur","zhob"]
+};
+
+// ========== INITIALIZE ==========
+function loadFromStorage(){
+    var s = localStorage.getItem('hwu_full');
+    if(s){ try{ var d=JSON.parse(s); cityDB=d; }catch(e){} }
+    updateAllDisplays();
+    populateCitySelect();
+}
+
+function saveToStorage(){
+    localStorage.setItem('hwu_full', JSON.stringify(cityDB));
+}
+
+// ========== DISPLAY ==========
+function updateAllDisplays(){
+    document.getElementById('alertText').textContent = cityDB.alert;
+    var ab = document.getElementById('alertBanner');
+    ab.className = 'alert-banner ' + (cityDB.alertType || 'normal');
+    document.getElementById('dispDate').textContent = cityDB.date;
+    updateCityDisplay();
+    renderCityGrid();
+}
+
+function updateCityDisplay(){
+    var c = cityDB.cities[currentCity];
+    if(!c) return;
+    document.getElementById('dispCity').textContent = c.name;
+    document.getElementById('dispProvince').textContent = '🏛 ' + c.province;
+    document.getElementById('dispEn').textContent = c.en;
+    document.getElementById('dispUr').textContent = c.ur;
+    document.getElementById('selectedCityLabel').textContent = c.name;
+    document.getElementById('qHumidity').textContent = c.humidity || '--';
+    document.getElementById('qWind').textContent = c.wind || '--';
+    document.getElementById('qTemp').textContent = c.temp || '--';
+    document.getElementById('qRain').textContent = c.rain || '--';
+    document.getElementById('qAQI').textContent = (c.aqi||'--') + ' AQI';
+    document.getElementById('qSun').textContent = c.sun || '--';
+    document.title = c.name + ' Weather - Hassan Weather Update';
+}
+
+function renderCityGrid(){
+    var grid = document.getElementById('cityGrid');
+    var cities = provinceCities[currentProvince] || [];
+    grid.innerHTML = '';
+    cities.forEach(function(cid){
+        var c = cityDB.cities[cid];
+        if(!c) return;
+        var btn = document.createElement('button');
+        btn.className = 'city-btn';
+        if(cid === currentCity) btn.classList.add('selected');
+        btn.textContent = c.name;
+        btn.onclick = function(){ selectCity(cid); };
+        grid.appendChild(btn);
+    });
+}
+
+function selectCity(cid){
+    currentCity = cid;
+    updateCityDisplay();
+    renderCityGrid();
+    saveToStorage();
+}
+
+function showProvince(prov, btn){
+    currentProvince = prov;
+    document.querySelectorAll('.province-tab').forEach(function(t){ t.classList.remove('active'); });
+    btn.classList.add('active');
+    renderCityGrid();
+}
+
+// ========== ADMIN ==========
+function populateCitySelect(){
+    var sel = document.getElementById('admCitySelect');
+    sel.innerHTML = '<option value="">-- Choose City --</option>';
+    for(var cid in cityDB.cities){
+        var c = cityDB.cities[cid];
+        sel.innerHTML += '<option value="'+cid+'">'+c.name+' ('+c.province+')</option>';
+    }
+}
+
+function loadCityData(){
+    var cid = document.getElementById('admCitySelect').value;
+    if(!cid) return;
+    var c = cityDB.cities[cid];
+    if(!c) return;
+    document.getElementById('admCityName').value = c.name;
+    document.getElementById('admProvince').value = c.province;
+    document.getElementById('admHumidity').value = c.humidity || '';
+    document.getElementById('admWind').value = c.wind || '';
+    document.getElementById('admTemp').value = c.temp || '';
+    document.getElementById('admRain').value = c.rain || '';
+    document.getElementById('admAQI').value = c.aqi || '';
+    document.getElementById('admSun').value = c.sun || '';
+    document.getElementById('admEn').value = c.en || '';
+    document.getElementById('admUr').value = c.ur || '';
+}
+
+function saveCityData(){
+    var cid = document.getElementById('admCitySelect').value;
+    if(!cid){ toast('⚠️ Select a city first!'); return; }
+    cityDB.cities[cid] = {
+        name: document.getElementById('admCityName').value.trim(),
+        province: document.getElementById('admProvince').value,
+        humidity: document.getElementById('admHumidity').value.trim(),
+        wind: document.getElementById('admWind').value.trim(),
+        temp: document.getElementById('admTemp').value.trim(),
+        rain: document.getElementById('admRain').value.trim(),
+        aqi: document.getElementById('admAQI').value.trim(),
+        sun: document.getElementById('admSun').value.trim(),
+        en: document.getElementById('admEn').value.trim(),
+        ur: document.getElementById('admUr').value.trim()
+    };
+    saveToStorage();
+    updateAllDisplays();
+    populateCitySelect();
+    toast('✅ '+cityDB.cities[cid].name+' saved!');
+}
+
+function saveAllData(){
+    cityDB.alert = document.getElementById('admAlert').value.trim() || cityDB.alert;
+    cityDB.alertType = document.getElementById('admAlertType').value;
+    cityDB.date = document.getElementById('admDate').value.trim() || cityDB.date;
+    saveToStorage();
+    updateAllDisplays();
+    closeAdmin();
+    toast('✅ All data saved!');
+}
+
+function openAdmin(){
+    document.getElementById('admAlert').value = cityDB.alert;
+    document.getElementById('admAlertType').value = cityDB.alertType;
+    document.getElementById('admDate').value = cityDB.date;
+    populateCitySelect();
+    document.getElementById('adminOverlay').classList.add('show');
+}
+
+function closeAdmin(){
+    document.getElementById('adminOverlay').classList.remove('show');
+}
+
+document.getElementById('adminOverlay').addEventListener('click',function(e){
+    if(e.target === this) closeAdmin();
+});
+
+document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'){
+        closeAdmin();
+        closePassword();
+    }
+});
+
+// ========== THEME ==========
+function toggleTheme(){
+    var b = document.body;
+    if(b.getAttribute('data-theme')==='dark'){
+        b.removeAttribute('data-theme');
+        document.getElementById('themeBtn').textContent='🌙';
+        localStorage.setItem('theme','light');
+    } else {
+        b.setAttribute('data-theme','dark');
+        document.getElementById('themeBtn').textContent='☀️';
+        localStorage.setItem('theme','dark');
+    }
+}
+(function(){
+    if(localStorage.getItem('theme')==='dark'){
+        document.body.setAttribute('data-theme','dark');
+        document.getElementById('themeBtn').textContent='☀️';
+    }
+})();
+
+// ========== NAVIGATION ==========
+function showPage(p){
+    document.querySelectorAll('.section').forEach(function(s){ s.classList.remove('active'); });
+    var t = document.getElementById(p+'-page');
+    if(t) t.classList.add('active');
+    document.querySelectorAll('.nav-links a').forEach(function(a){ a.classList.remove('active'); });
+    var l = document.querySelector('.nav-links a[href="#'+p+'"]');
+    if(l) l.classList.add('active');
+    window.scrollTo({top:0,behavior:'smooth'});
+    document.getElementById('navLinks').classList.remove('open');
+}
+function toggleMenu(){
+    document.getElementById('navLinks').classList.toggle('open');
+}
+
+// ========== SHARE ==========
+function shareFB(){
+    window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(location.href),'_blank');
+}
+function shareTW(){
+    window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(cityDB.cities[currentCity].name+' Weather Update')+'&url='+encodeURIComponent(location.href),'_blank');
+}
+function shareWA(){
+    var c = cityDB.cities[currentCity];
+    var t = '🌤️ *Hassan Weather Update*\n📅 '+cityDB.date+'\n📍 '+c.name+' ('+c.province+')\n\n'+c.en+'\n\n📢 Join: https://whatsapp.com/channel/0029Va7jDEvDTkK3y79L3J3V';
+    window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');
+}
+function copyText(){
+    var c = cityDB.cities[currentCity];
+    var t = '🌤️ Hassan Weather Update\n📅 '+cityDB.date+'\n📍 '+c.name+' ('+c.province+')\n\n'+c.en+'\n\n📢 https://whatsapp.com/channel/0029Va7jDEvDTkK3y79L3J3V';
+    if(navigator.clipboard){
+        navigator.clipboard.writeText(t).then(function(){ toast('📋 Copied!'); });
+    } else {
+        var ta=document.createElement('textarea'); ta.value=t;
+        ta.style.position='fixed';ta.style.opacity='0';
+        document.body.appendChild(ta);ta.select();
+        document.execCommand('copy');document.body.removeChild(ta);
+        toast('📋 Copied!');
+    }
+}
+
+// ========== TOAST ==========
+function toast(msg){
+    var el=document.createElement('div'); el.className='toast'; el.textContent=msg;
+    document.getElementById('toastBox').appendChild(el);
+    setTimeout(function(){ if(el.parentNode) el.remove(); }, 3000);
+}
+
+// ========== INIT ==========
+loadFromStorage();
+if(window.location.hash){
+    var h=window.location.hash.replace('#','');
+    if(h && document.getElementById(h+'-page')) showPage(h);
+}
+</script>
+
+</body>
+</html>
